@@ -1,0 +1,61 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jernih: status WhatsApp HD</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10302f;--panel:#184341;--ink:#effcf6;--mute:#a5c9bd;--go:#4be38f;--sun:#ffd447}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:32px 18px}h1{font-size:clamp(2.4rem,11vw,3.6rem);line-height:.95;margin:0 0 10px}p{color:var(--mute);margin:0 0 20px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+button,.btn{font:inherit;font-weight:800;border:0;border-radius:99px;padding:10px 16px;cursor:pointer;background:var(--panel);color:var(--ink);text-decoration:none;white-space:nowrap;transition:transform .2s cubic-bezier(.3,2,.5,1),background .2s}
+button:hover,.btn:hover{transform:translateY(-2px)}button:active,.btn:active{transform:scale(.93)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}.on,.main{background:var(--go);color:#073018}
+#drop{display:block;text-align:center;margin:14px 0;padding:28px 16px;border-radius:28px;background:var(--panel);cursor:pointer;transition:transform .25s}
+#drop.over{transform:scale(1.04);outline:3px dashed var(--sun)}
+.ring{width:128px;height:128px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;position:relative;font-size:2rem;font-weight:800}
+.ring i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--go) var(--p,100%),#ffffff22 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 9px),#000 0),repeating-conic-gradient(#000 0 54deg,#0000 0 60deg);-webkit-mask-composite:source-in;mask-composite:intersect}
+.busy .ring i{animation:spin 2s linear infinite}@keyframes spin{to{rotate:1turn}}
+input[type=url]{width:100%;margin:14px 0;padding:16px;border-radius:18px;border:2px solid #ffffff30;background:var(--panel);color:var(--ink);font:inherit}
+#go{width:100%;padding:16px}#go:disabled{opacity:.55;cursor:wait}[hidden]{display:none!important}
+#res{margin-top:22px;text-align:center}#token{display:flex;justify-content:center;gap:3px;margin-bottom:14px}
+#token b{background:var(--sun);color:#2b2200;border-radius:8px;width:30px;padding:8px 0;animation:pop .4s both cubic-bezier(.3,2,.5,1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.5)}}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.shake{animation:shake .35s}@keyframes shake{25%{translate:-8px}75%{translate:8px}}
+#msg{min-height:24px;text-align:center;margin-top:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Status tetap jernih.</h1><p>Siapkan video HD untuk status WhatsApp, ubah format, atau unduh dari YouTube dan TikTok.</p>
+<nav id="tabs"></nav>
+<label id="drop"><div class="ring"><i></i><span id="pct">HD</span></div><span id="name">Ketuk atau seret file ke sini (maks. 200 MB)</span><input id="file" type="file" hidden></label>
+<input id="url" type="url" placeholder="Tempel link YouTube atau TikTok" aria-label="Link video" hidden>
+<button id="go" class="main">Proses</button><div id="msg" role="status"></div>
+<section id="res" hidden><div id="token"></div><div class="row"><button id="copy">Salin kode</button><a id="wa" class="btn main" target="_blank" rel="noopener">Kirim ke bot</a><a id="dl" class="btn">Unduh file</a></div></section>
+</main><script>
+const $=id=>document.getElementById(id),buzz=()=>navigator.vibrate?.(15);
+const T=[['status','Status HD','video/*'],['photo','Foto HD','image/*'],['mp3','Video ke MP3','video/*'],['gif','Video ke GIF','video/*'],['jpg','Ke JPG','image/*'],['png','Ke PNG','image/*'],['webp','Ke WEBP','image/*'],['dlvideo','Unduh video'],['dlmp3','Unduh MP3']];
+let mode,file,bot='',code='',busy=false;
+fetch('/api/config').then(r=>r.json()).then(c=>bot=c.bot);
+function pick(m,b){if(busy)return;mode=m[0];file=null;$('file').value='';$('file').accept=m[2]||'';
+ [...$('tabs').children].forEach(x=>x.classList.toggle('on',x===b));b.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'});
+ $('drop').hidden=!m[2];$('url').hidden=!!m[2];$('res').hidden=true;$('msg').textContent='';$('name').textContent='Ketuk atau seret file ke sini (maks. 200 MB)';ring(100,'HD');buzz()}
+T.forEach(m=>{const b=document.createElement('button');b.textContent=m[1];b.onclick=()=>pick(m,b);$('tabs').append(b)});pick(T[0],$('tabs').firstChild);
+function ring(p,t){$('drop').style.setProperty('--p',p+'%');$('pct').textContent=t}
+function choose(f){if(!f||busy)return;file=f;$('name').textContent=f.name;ring(100,'✓');buzz()}
+$('file').onchange=e=>choose(e.target.files[0]);
+['dragover','dragleave','drop'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.toggle('over',n==='dragover');if(n==='drop')choose(e.dataTransfer.files[0])}));
+function done(text,err){busy=false;$('go').disabled=false;$('go').textContent='Proses';$('drop').classList.remove('busy');$('msg').textContent=text;
+ if(err){const g=$('go');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');ring(100,'!')}buzz()}
+$('go').onclick=()=>{const dl=mode.startsWith('dl');if(dl?!$('url').value:!file)return done(dl?'Tempel link dulu.':'Pilih file dulu.',true);
+ busy=true;$('go').disabled=true;$('go').textContent='Memproses…';$('res').hidden=true;$('msg').textContent='';
+ const x=new XMLHttpRequest();x.open('POST','/api/job/'+mode);x.responseType='json';
+ x.onerror=()=>done('Koneksi terputus. Coba lagi.',true);
+ x.upload.onprogress=e=>{if(!dl){const p=Math.round(e.loaded/e.total*100);ring(p,p+'%')}};
+ x.onload=()=>{if(x.status!==200)return done(x.response?.error||'Gagal memproses.',true);$('drop').classList.add('busy');ring(70,'HD');$('msg').textContent='Sedang diolah, tunggu sebentar.';poll(x.response.id,mode)};
+ if(dl){x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify({url:$('url').value.trim()}))}else{const f=new FormData();f.append('file',file);x.send(f)}};
+async function poll(id,m){let s;try{s=(await(await fetch('/api/job/'+id)).json()).state}catch{s='proses'}
+ if(s==='proses')return setTimeout(()=>poll(id,m),2000);
+ if(s!=='selesai')return done('Gagal diolah. Cek file atau link, lalu coba lagi.',true);
+ ring(100,'✓');done('Selesai. File dihapus otomatis dalam 30 menit.');code=id;const st=m==='status';
+ $('token').replaceChildren(...(st?[...id]:[]).map((c,i)=>{const b=document.createElement('b');b.textContent=c;b.style.animationDelay=i*60+'ms';return b}));
+ $('copy').hidden=!st;$('wa').hidden=!st||!bot;$('wa').href=`https://wa.me/${bot}?text=${encodeURIComponent('.hd '+id)}`;$('dl').href='/file/'+id;$('res').hidden=false}
+$('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText('.hd '+code);b.textContent='Tersalin ✓'}catch{b.textContent='Gagal menyalin'}buzz();setTimeout(()=>b.textContent='Salin kode',1500)};
+</script></body></html>
